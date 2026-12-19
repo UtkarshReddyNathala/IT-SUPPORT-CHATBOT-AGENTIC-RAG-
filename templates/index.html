@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ app_name }}</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%234f46e5'/><path d='M9 11h14v8H14l-4 3v-3H9z' fill='white'/></svg>" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <div class="app">
+
+    <!-- Left sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z" /></svg>
+        </div>
+        <div>
+          <div class="brand-name">{{ app_name }}</div>
+          <div class="brand-sub">Agentic RAG assistant</div>
+        </div>
+      </div>
+
+      <button id="newChat" class="btn btn-primary btn-block" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+        New chat
+      </button>
+
+      <div class="side-section">
+        <div class="side-title">How it works</div>
+        <ol class="steps">
+          <li><span>1</span>Safety check</li>
+          <li><span>2</span>Route question</li>
+          <li><span>3</span>Search company knowledge</li>
+          <li><span>4</span>Grade evidence</li>
+          <li><span>5</span>Web search if needed</li>
+          <li><span>6</span>Rewrite and retry</li>
+          <li><span>7</span>Answer with sources</li>
+        </ol>
+      </div>
+
+      <div class="side-bottom">
+        <button id="openUpload" class="btn btn-ghost btn-block" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14" /></svg>
+          Add company document
+        </button>
+        <div class="side-foot">LangGraph · Groq · Chroma · Tavily</div>
+      </div>
+    </aside>
+    <div id="sidebarBackdrop" class="backdrop" hidden></div>
+
+    <!-- Main chat area -->
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="openSidebar" class="icon-btn only-mobile" type="button" aria-label="Open menu">
+            <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+          </button>
+          <div>
+            <div class="topbar-title">{{ app_name }}</div>
+            <div class="topbar-status"><span id="statusDot" class="dot"></span><span id="statusText">Connecting…</span></div>
+          </div>
+        </div>
+        <button id="toggleTrace" class="btn btn-ghost btn-sm" type="button" aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M4 12h16M4 18h7" /></svg>
+          Agent trace
+        </button>
+      </header>
+
+      <section id="chat" class="chat" aria-live="polite">
+        <!-- Welcome screen, shown before the first question -->
+        <div id="welcome" class="welcome">
+          <div class="welcome-logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z" /></svg>
+          </div>
+          <h1>How can I help with IT today?</h1>
+          <p>Answers come from company documents first. The web is used only when they are not enough.</p>
+          <div class="suggestions">
+            <button class="suggestion" type="button" data-question="How do I connect to the company VPN?">
+              <strong>Connect to the VPN</strong><span>Setup steps for working from home</span>
+            </button>
+            <button class="suggestion" type="button" data-question="What is our password reset policy?">
+              <strong>Reset my password</strong><span>Company password rules</span>
+            </button>
+            <button class="suggestion" type="button" data-question="What should I do if my company laptop is lost or stolen?">
+              <strong>Lost or stolen laptop</strong><span>What to do right away</span>
+            </button>
+            <button class="suggestion" type="button" data-question="What is the latest Microsoft Teams outage guidance?">
+              <strong>Teams outage guidance</strong><span>Uses live web search</span>
+            </button>
+          </div>
+        </div>
+        <div id="messages" class="messages"></div>
+      </section>
+
+      <footer class="composer-wrap">
+        <form id="chatForm" class="composer">
+          <textarea id="question" rows="1" maxlength="3000" placeholder="Ask an IT support question…" aria-label="Your question"></textarea>
+          <button id="sendBtn" class="send-btn" type="submit" aria-label="Send" disabled>
+            <svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
+          </button>
+        </form>
+        <div class="composer-note">Press Enter to send, Shift + Enter for a new line. Check important changes with the IT help desk.</div>
+      </footer>
+    </main>
+
+    <!-- Right panel: agent trace -->
+    <aside id="tracePanel" class="trace-panel">
+      <div class="trace-head">
+        <h2>Agent trace</h2>
+        <button id="closeTrace" class="icon-btn" type="button" aria-label="Close agent trace">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </div>
+      <p class="trace-sub">Each decision the LangGraph agent made for the last question.</p>
+      <div class="summary">
+        <div><span>Final source</span><strong id="sourceUsed">—</strong></div>
+        <div><span>Response time</span><strong id="responseTime">—</strong></div>
+      </div>
+      <ol id="trace" class="timeline">
+        <li class="timeline-empty">Ask a question to see the steps.</li>
+      </ol>
+    </aside>
+  </div>
+
+  <!-- Upload dialog -->
+  <div id="uploadModal" class="modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="uploadTitle">
+      <div class="modal-head">
+        <div>
+          <h2 id="uploadTitle">Add company document</h2>
+          <p>The file is split into chunks and saved in the Chroma knowledge base.</p>
+        </div>
+        <button id="closeUpload" class="icon-btn" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </div>
+
+      <label id="dropZone" class="dropzone" for="fileInput">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14" /></svg>
+        <strong id="fileLabel">Drop a file here or click to choose</strong>
+        <span>PDF, HTML, TXT, Markdown, DOCX, PNG or JPG. Scanned files are read with OCR.</span>
+        <input id="fileInput" type="file" accept=".pdf,.html,.htm,.txt,.md,.docx,.png,.jpg,.jpeg" />
+      </label>
+
+      <label class="field">
+        <span>Admin API key</span>
+        <input id="adminKey" type="password" placeholder="Enter the admin key" autocomplete="off" />
+      </label>
+
+      <div id="uploadStatus" class="upload-status" role="status"></div>
+
+      <div class="modal-actions">
+        <button id="cancelUpload" class="btn btn-ghost" type="button">Cancel</button>
+        <button id="uploadBtn" class="btn btn-primary" type="button">Add document</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
